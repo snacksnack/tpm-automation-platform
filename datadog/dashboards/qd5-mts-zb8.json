@@ -1,0 +1,641 @@
+{
+  "description": "RC1-754. Model spend per intake and per confirmed order for the order-intake desk, mirrored from the app's own record (ADR 0033). Cost widgets pin the unit: Datadog's nanodollar metadata would otherwise convert twice (RC1-405).",
+  "experience_type": "default",
+  "id": "qd5-mts-zb8",
+  "layout_type": "ordered",
+  "notify_list": null,
+  "restricted_roles": [],
+  "template_variables": [
+    {
+      "available_values": [],
+      "default": "prod",
+      "name": "env",
+      "prefix": "env"
+    },
+    {
+      "available_values": [],
+      "default": "order-intake-desk",
+      "name": "service",
+      "prefix": "service"
+    }
+  ],
+  "title": "Order intake — cost per intake",
+  "widgets": [
+    {
+      "definition": {
+        "background_color": "gray",
+        "content": "**Cost per intake** is the app's record (order-intake-desk ADR 0033): every model call for a case, retries and resumes included, a billing-unknown call at its worst case. One point per intake, sent when its model spend is final. **Reference size** is <= 5 pages and <= 10 lines. p50/p95 read only when the 7-day count is at least 20 (yellow below that: insufficient sample). Replays and paid runs are `service:dry-run`: switch the template variables to see them.",
+        "font_size": "14",
+        "has_padding": true,
+        "show_tick": false,
+        "text_align": "left",
+        "type": "note"
+      },
+      "id": 1152276868323260
+    },
+    {
+      "definition": {
+        "autoscale": false,
+        "precision": 4,
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "percentile",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "p50:order_intake.intake.cost_usd{size_band:reference,$env,$service}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "p50 cost per reference intake (7d)",
+        "type": "query_value"
+      },
+      "id": 2200028973942735
+    },
+    {
+      "definition": {
+        "autoscale": false,
+        "precision": 4,
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "percentile",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "p95:order_intake.intake.cost_usd{size_band:reference,$env,$service}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "p95 cost per reference intake (7d)",
+        "type": "query_value"
+      },
+      "id": 6792451283284210
+    },
+    {
+      "definition": {
+        "autoscale": false,
+        "precision": 4,
+        "requests": [
+          {
+            "conditional_formats": [
+              {
+                "comparator": ">",
+                "palette": "white_on_red",
+                "value": 0.25
+              },
+              {
+                "comparator": "<=",
+                "palette": "white_on_green",
+                "value": 0.25
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q",
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "max",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "max:order_intake.intake.cost_usd{size_band:reference,$env,$service}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "max cost per reference intake (7d)",
+        "type": "query_value"
+      },
+      "id": 7293470274359590
+    },
+    {
+      "definition": {
+        "autoscale": false,
+        "precision": 0,
+        "requests": [
+          {
+            "conditional_formats": [
+              {
+                "comparator": "<",
+                "palette": "white_on_yellow",
+                "value": 20
+              },
+              {
+                "comparator": ">=",
+                "palette": "white_on_green",
+                "value": 20
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q"
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "sum",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "count:order_intake.intake.cost_usd{size_band:reference,$env,$service}.as_count()"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "reference intakes (7d)",
+        "type": "query_value"
+      },
+      "id": 1603080111832581
+    },
+    {
+      "definition": {
+        "markers": [
+          {
+            "display_type": "error dashed",
+            "label": "$0.25 ceiling (PRD 2.1)",
+            "value": "y = 0.25"
+          }
+        ],
+        "requests": [
+          {
+            "display_type": "line",
+            "formulas": [
+              {
+                "formula": "p95",
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              },
+              {
+                "formula": "mx",
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "data_source": "metrics",
+                "name": "p95",
+                "query": "p95:order_intake.intake.cost_usd{size_band:reference,$env,$service}"
+              },
+              {
+                "data_source": "metrics",
+                "name": "mx",
+                "query": "max:order_intake.intake.cost_usd{size_band:reference,$env,$service}"
+              }
+            ],
+            "response_format": "timeseries"
+          }
+        ],
+        "title": "p95 and max cost per reference intake, against the $0.25 ceiling",
+        "type": "timeseries"
+      },
+      "id": 1589396162041215
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                },
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "percentile",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "p95:order_intake.intake.cost_usd{$env,$service} by {outcome}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "p95 cost per intake by outcome",
+        "type": "toplist"
+      },
+      "id": 6392861057780276
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                },
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "percentile",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "p95:order_intake.intake.cost_usd{$env,$service} by {model}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "p95 cost per intake by model",
+        "type": "toplist"
+      },
+      "id": 5255393940327462
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                },
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "percentile",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "p95:order_intake.intake.cost_usd{$env,$service} by {format}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "p95 cost per intake by format",
+        "type": "toplist"
+      },
+      "id": 3470536456378672
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                },
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "percentile",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "p95:order_intake.intake.cost_usd{$env,$service} by {customer}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "p95 cost per intake by customer (reference id)",
+        "type": "toplist"
+      },
+      "id": 1019296786231723
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "sum",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "count:order_intake.intake.cost_usd{$env,$service} by {attempt_count}.as_count()"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "intakes by attempt count",
+        "type": "toplist"
+      },
+      "id": 3183485170818231
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                },
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "last",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "max:order_intake.orders.cost_per_confirmed_usd{$env,$service} by {dataset_epoch}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "cost per confirmed order, by dataset epoch",
+        "type": "toplist"
+      },
+      "id": 4033379951405568
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "last",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "max:order_intake.orders.confirmed{$env,$service} by {dataset_epoch}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "confirmed orders, by dataset epoch",
+        "type": "toplist"
+      },
+      "id": 5405868924941639
+    },
+    {
+      "definition": {
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "limit": {
+                  "count": 10,
+                  "order": "desc"
+                },
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "last",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "max:order_intake.orders.model_spend_usd{$env,$service} by {dataset_epoch}"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "model spend, by dataset epoch",
+        "type": "toplist"
+      },
+      "id": 7074065637567113
+    },
+    {
+      "definition": {
+        "background_color": "gray",
+        "content": "**Reconciliation.** Left: Datadog's own estimate from the span tokens (`ml_obs.span.llm.total.cost` is nanodollars; divided by 1e9, unit pinned). Right: the app's record. They differ by design where the app charges a worst case Datadog cannot see (billing-unknown calls, reservations never settled) and wherever Datadog's price list differs. The written comparison is the app repo's docs/cost-report.md; the app's numbers are never adjusted to match.",
+        "font_size": "14",
+        "has_padding": true,
+        "show_tick": false,
+        "text_align": "left",
+        "type": "note"
+      },
+      "id": 7685889614420684
+    },
+    {
+      "definition": {
+        "autoscale": false,
+        "precision": 4,
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q / 1000000000",
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "sum",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "sum:ml_obs.span.llm.total.cost{ml_app:order-intake,$env,$service}.as_count()"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "Datadog estimated LLM cost (7d)",
+        "type": "query_value"
+      },
+      "id": 1985985867183115
+    },
+    {
+      "definition": {
+        "autoscale": false,
+        "precision": 4,
+        "requests": [
+          {
+            "formulas": [
+              {
+                "formula": "q",
+                "number_format": {
+                  "unit": {
+                    "label": "$",
+                    "type": "custom_unit_label"
+                  }
+                }
+              }
+            ],
+            "queries": [
+              {
+                "aggregator": "sum",
+                "data_source": "metrics",
+                "name": "q",
+                "query": "sum:order_intake.intake.cost_usd{$env,$service}.as_count()"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "time": {
+          "live_span": "1w"
+        },
+        "title": "App-recorded cost per intake, summed (7d)",
+        "type": "query_value"
+      },
+      "id": 3988704118204013
+    },
+    {
+      "definition": {
+        "color_preference": "text",
+        "display_format": "countsAndList",
+        "hide_zero_counts": true,
+        "query": "id:353766227",
+        "show_last_triggered": true,
+        "sort": "status,asc",
+        "summary_type": "monitors",
+        "title": "Guard defect monitor",
+        "type": "manage_status"
+      },
+      "id": 7588271745719505
+    }
+  ]
+}

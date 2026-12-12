@@ -48,6 +48,10 @@
     {
       "id": "wgr-zwn-pd4",
       "why": "RC1-715 Program Copilot service pane — availability SLO, turn outcomes (model failure vs validator fallback), LLM spend, latency over the RC1-714 emission"
+    },
+    {
+      "id": "qd5-mts-zb8",
+      "why": "RC1-754 order-intake cost per intake and per confirmed order, mirrored from the app's own record (order-intake-desk ADR 0033); created by kpi.order_intake_assets."
     }
   ],
   "monitors": [
@@ -202,6 +206,10 @@
     {
       "id": 351022184,
       "why": "RC1-715 Program Copilot narration fallbacks by outcome — fallback_ai_error (model/gateway failure) vs fallback_validator_rejected (quality regression, tokens billed)"
+    },
+    {
+      "id": 353766227,
+      "why": "RC1-754 guard-defect alarm: any reference-size production intake above $0.25 (max of a per-intake distribution, so volume cannot trip it)."
     }
   ],
   "synthetics": [

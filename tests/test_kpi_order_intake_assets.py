@@ -26,7 +26,7 @@ from kpi import order_intake_assets as oi
 def test_monitor_alarms_on_one_reference_intake_over_the_ceiling_in_production_only():
     p = oi.monitor_payload()
     assert p["query"] == (
-        "max(last_5m):max:harbor.intake.cost_usd"
+        "max(last_5m):max:order_intake.intake.cost_usd"
         "{size_band:reference,env:prod,service:order-intake-desk} > 0.25"
     )
     assert p["options"]["thresholds"] == {"critical": 0.25}
@@ -151,3 +151,13 @@ def test_metrics_kind_unwraps_the_envelope_on_fetch():
     http = httpx.Client(transport=httpx.MockTransport(handler), base_url="https://api.datadoghq.com")
     assert datadog_sync.fetch(http, "metrics", oi.METRIC) == {
         "type": "manage_tags", "id": oi.METRIC, "attributes": {"tags": []}}
+
+
+def test_every_sum_of_a_distribution_counts_rather_than_averages():
+    """`sum:` on a distribution without `.as_count()` averages over the rollup interval: the first
+    reconciliation read $0.71 for $1.59 sent (RC1-754)."""
+    dash = oi.dashboard_payload(1)
+    queries = [q["query"] for w in dash["widgets"] for r in w["definition"].get("requests", [])
+               for q in r.get("queries", [])]
+    sums = [q for q in queries if q.startswith("sum:")]
+    assert sums and all(q.endswith(".as_count()") or "/ 1000000000" in q for q in sums)

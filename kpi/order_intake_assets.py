@@ -1,8 +1,8 @@
 """Bootstrap the order-intake desk's cost objects in Datadog (RC1-754).
 
 The order-intake-desk app (ADR 0033 in that repo) records every model call's
-cost in its own database and mirrors it here: one `harbor.intake.cost_usd`
-distribution point per intake, `harbor.orders.*` gauges per dataset epoch,
+cost in its own database and mirrors it here: one `order_intake.intake.cost_usd`
+distribution point per intake, `order_intake.orders.*` gauges per dataset epoch,
 and hand-built LLM Observability spans under `ml_app:order-intake` that carry
 tokens but never a cost, so Datadog's estimate is its own. The app's record
 is the source of truth; nothing here is read back into it.
@@ -42,10 +42,10 @@ from kpi.datadog_sync import client
 
 SERVICE = "order-intake-desk"
 ML_APP = "order-intake"
-METRIC = "harbor.intake.cost_usd"
-ORDER_SPEND = "harbor.orders.model_spend_usd"
-ORDER_COUNT = "harbor.orders.confirmed"
-ORDER_COST = "harbor.orders.cost_per_confirmed_usd"
+METRIC = "order_intake.intake.cost_usd"
+ORDER_SPEND = "order_intake.orders.model_spend_usd"
+ORDER_COUNT = "order_intake.orders.confirmed"
+ORDER_COST = "order_intake.orders.cost_per_confirmed_usd"
 
 #: The PRD 2.1 ceiling for a reference-size intake (<= 5 pages, <= 10 lines),
 #: `ceiling_usd` and `monitoring.max_per_intake_alert_usd` in the app's
@@ -201,8 +201,8 @@ def dashboard_payload(monitor_id: int) -> dict[str, Any]:
         _value("Datadog estimated LLM cost (7d)",
                f"sum:ml_obs.span.llm.total.cost{{ml_app:{ML_APP},$env,$service}}.as_count()", "sum",
                formula="q / 1000000000"),
-        _value("App-recorded cost per intake, summed (7d)", f"sum:{METRIC}{{$env,$service}}",
-               "sum"),
+        _value("App-recorded cost per intake, summed (7d)",
+               f"sum:{METRIC}{{$env,$service}}.as_count()", "sum"),
         {"definition": {"title": "Guard defect monitor", "type": "manage_status",
                         "query": f"id:{monitor_id}", "display_format": "countsAndList",
                         "color_preference": "text", "hide_zero_counts": True,

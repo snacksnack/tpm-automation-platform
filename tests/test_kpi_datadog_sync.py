@@ -132,8 +132,12 @@ def test_hand_built_objects_pass_the_guard():
 
 
 def test_every_manifest_entry_has_a_file_and_a_reason():
+    # The kinds the manifest lists, not load_manifest()'s defaults: a kind known to datadog_sync
+    # with nothing exported yet is not "listed but empty" (RC1-754 added `metrics`).
+    listed = json.loads(datadog_sync.MANIFEST.read_text())
     for kind, entries in datadog_sync.load_manifest().items():
-        assert entries, f"{kind} is listed but empty"
+        if kind in listed:
+            assert entries, f"{kind} is listed but empty"
         for entry in entries:
             path = datadog_sync.path_for(kind, str(entry["id"]))
             assert path.exists(), f"{path} is in the manifest but not on disk — run pull"

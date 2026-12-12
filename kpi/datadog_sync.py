@@ -90,6 +90,9 @@ STRIP: dict[str, list[str | tuple[str, ...]]] = {
     # logs against its daily limit — state, and the one field here that moves
     # on its own.
     "log_indexes": ["is_rate_limited"],
+    # RC1-754. A metric's tag configuration (Metrics without Limits allowlist and
+    # the percentile switch). Only the timestamps move on their own.
+    "metrics": [("attributes", "created_at"), ("attributes", "modified_at")],
 }
 
 #: kind -> (GET path, PUT path). `{id}` is the object's id; both synthetics
@@ -107,6 +110,10 @@ PATHS = {
         "/api/v1/logs/config/indexes/{id}",
         "/api/v1/logs/config/indexes/{id}",
     ),
+    # RC1-754. The id is the metric name; the object is its tag configuration.
+    # Before this kind, percentile switches lived in prose (RC1-395) and nothing
+    # noticed if one was turned off. Written with PATCH (`put` below).
+    "metrics": ("/api/v2/metrics/{id}/tags", "/api/v2/metrics/{id}/tags"),
 }
 
 KINDS = tuple(PATHS)
@@ -217,8 +224,8 @@ def fetch(http: httpx.Client, kind: str, obj_id: str) -> dict:
         resp = http.get(PATHS[kind][0].format(id=obj_id))
         resp.raise_for_status()
         body = resp.json()
-        # The SLO endpoint wraps its object; the other two do not.
-        doc = body["data"] if kind == "slos" else body
+        # The SLO and metric-tag endpoints wrap their object; the others do not.
+        doc = body["data"] if kind in ("slos", "metrics") else body
     _refuse_generated(kind, obj_id, doc)
     return normalize(kind, doc)
 
@@ -236,6 +243,12 @@ WRITE_STRIP = {
 
 
 def put(http: httpx.Client, kind: str, obj_id: str, doc: dict) -> httpx.Response:
+    if kind == "metrics":
+        # The tag-configuration update is a PATCH in a JSON:API envelope, and
+        # `metric_type` is fixed at create: the update schema refuses it.
+        attrs = {k: v for k, v in doc["attributes"].items() if k != "metric_type"}
+        body = {"data": {"type": doc["type"], "id": obj_id, "attributes": attrs}}
+        return http.patch(PATHS[kind][1].format(id=obj_id), json=body)
     path = PATHS[kind][1].format(id=obj_id, type=doc.get("type", ""))
     body = {k: v for k, v in doc.items() if k not in WRITE_STRIP.get(kind, ())}
     return http.put(path, json=body)

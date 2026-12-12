@@ -78,6 +78,16 @@ second source of truth. The Access service-token credentials for the
 authenticated synthetic travel environment → secure variables in-process,
 never through a file (`docs/delivery/program-copilot-datadog.md`).
 
+The order-intake cost objects (RC1-754) follow the same pattern:
+`python -m kpi.order_intake_assets plan|apply` creates the cost dashboard, the
+guard-defect monitor and the tag configuration of
+`order_intake.intake.cost_usd`. The tag configuration is a new kind,
+`metrics`, in `datadog_sync`: the file is `datadog/metrics/<metric>.json` and
+`push` PATCHes `/api/v2/metrics/<metric>/tags`. Datadog refuses a
+configuration for a metric that has no data, so `apply` waits until a point
+has been sent and then runs again. Record: order-intake-desk
+`docs/cost-report.md` and ADR 0033.
+
 ## Things the API taught us
 
 Recorded because each one cost a debugging round, and the stripping rules in
@@ -98,6 +108,18 @@ Recorded because each one cost a debugging round, and the stripping rules in
 - **Dashboards accept only `team:` and `ai:` tag keys**, so the generated
   dashboards cannot carry `generated:kpi-datadog` the way the generated
   monitors and SLOs do. That is why the guard checks dashboard titles.
+- **`harbor.*` is an integration namespace.** Datadog refused a tag
+  configuration on `harbor.intake.cost_usd` ("metric is an integration
+  metric", the Harbor registry integration), so the order-intake metrics live
+  under `order_intake.*`. Pick a namespace no integration owns before the
+  first point is sent.
+- **A metric tag configuration can be accepted but not readable.** For
+  `order_intake.intake.cost_usd` (RC1-754), the POST answered 201 with the
+  full object twice, and percentile queries work. The GET still answered 404
+  more than 40 minutes later, and the configured-metrics list does not include
+  it. A configuration the API will not return cannot be exported, so it is not
+  in the manifest. When the GET answers, add it under `metrics`, `pull`, and
+  `diff`. Never write the file by hand.
 - **`options.silenced` is mute state, not configuration.** A downtime would
   otherwise show up as drift every morning it was active.
 

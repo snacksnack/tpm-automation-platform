@@ -1,0 +1,27 @@
+{
+  "draft_status": "published",
+  "id": 353766227,
+  "message": "{{#is_alert}}A reference-size intake (<= 5 pages, <= 10 lines) cost more than $0.25 in model spend. The pre-call guard (ADR 0009) should make that impossible, so this is a **guard defect, not a busy day**: the metric is per intake, and volume cannot trip it.{{/is_alert}}\n\nTriage: find the case in LLM Observability (`ml_app:order-intake`, `run_size_band:reference`); its spans carry `case_id`. Then read that case's `model_calls` rows in the app database: the app's record is the source of truth, and the number here only mirrors it (ADR 0033). Check the price table version, a billing-unknown call charged at worst case, and the case cap the worker applied.\n\n@hire.reid.collins@gmail.com",
+  "multi": false,
+  "name": "Order intake: reference-size intake over $0.25 (guard defect) (RC1-754)",
+  "options": {
+    "include_tags": false,
+    "new_host_delay": 300,
+    "notify_audit": false,
+    "notify_no_data": false,
+    "renotify_interval": 0,
+    "thresholds": {
+      "critical": 0.25
+    }
+  },
+  "priority": 2,
+  "query": "max(last_5m):max:order_intake.intake.cost_usd{size_band:reference,env:prod,service:order-intake-desk} > 0.25",
+  "restricted_roles": null,
+  "tags": [
+    "rc1:754",
+    "service:order-intake-desk",
+    "kind:cost",
+    "generated:manual"
+  ],
+  "type": "query alert"
+}

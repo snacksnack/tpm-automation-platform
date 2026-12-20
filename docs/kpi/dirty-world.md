@@ -166,6 +166,20 @@ is the same remedy that recovered the 2026-10-05 incident by hand.
 `caffeinate -i` does **not** wake a sleeping machine. A run that never starts is
 still a missed run, and the heartbeat monitor is what covers that.
 
+### Awake is not online (RC1-844)
+
+On 2026-12-20 the run started at 07:01 inside a DarkWake. caffeinate held the
+machine awake, but Wi-Fi was not up: every Jira, Postgres, Anthropic and Heroku
+call failed DNS, no reading shipped, and the 26-hour no-readings monitor fired
+mid-morning. A hand rerun at 12:59 shipped the day.
+
+The script now polls name resolution for the Jira host and the Datadog intake
+(`api.$DD_SITE`) every 10 seconds before its first step, for up to
+`KPI_NETWORK_WAIT_SECS` (default 600). It logs `== network ... up after Ns`
+when it had to wait, or `no network after 600s; running anyway` when it gives
+up. On a timeout the steps still run, so the dead sources are recorded as
+`error` for that day rather than the day going silent.
+
 ### This was the fourth occurrence
 
 All four are in `daily.err`, all the same DarkWake cause, and the count of

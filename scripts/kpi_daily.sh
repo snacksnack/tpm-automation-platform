@@ -68,6 +68,32 @@ if [[ -z "${DD_API_KEY:-}" && -r "$HOME/.zshrc" ]]; then
 fi
 export DD_API_KEY="${DD_API_KEY:-}"
 
+# Wait for the network before the first step (RC1-844). caffeinate keeps the
+# machine awake but does not bring Wi-Fi up: on 2026-12-20 launchd started
+# this run at 07:01 inside a DarkWake, every Jira, Postgres and API call failed
+# DNS, and no reading reached Datadog that day. Poll name resolution for the
+# two hosts every run needs (Jira, Datadog intake) for up to
+# KPI_NETWORK_WAIT_SECS (default 600). On timeout, log it and carry on: the
+# steps below record the dead sources, which is the honest day's entry.
+jira_host=$(grep -E '^JIRA_BASE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'" | sed -E 's#^https?://##; s#/.*$##')
+dd_host="api.${DD_SITE:-datadoghq.com}"
+wait_limit=${KPI_NETWORK_WAIT_SECS:-600}
+waited=0
+resolves() {
+  "$PY" -c 'import socket, sys
+for h in sys.argv[1:]:
+    socket.getaddrinfo(h, 443)' ${jira_host:+"$jira_host"} "$dd_host" 2>/dev/null
+}
+until resolves; do
+  if (( waited >= wait_limit )); then
+    echo "== network  $(date '+%Y-%m-%d %H:%M:%S')  no network after ${waited}s; running anyway"
+    break
+  fi
+  sleep 10
+  (( waited += 10 ))
+done
+(( waited > 0 && waited < wait_limit )) && echo "== network  $(date '+%Y-%m-%d %H:%M:%S')  up after ${waited}s"
+
 worst=0
 step() {  # step <name> <command...>
   local name=$1; shift

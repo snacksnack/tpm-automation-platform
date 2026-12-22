@@ -88,6 +88,32 @@ configuration for a metric that has no data, so `apply` waits until a point
 has been sent and then runs again. Record: order-intake-desk
 `docs/cost-report.md` and ADR 0033.
 
+## Is each judge still scoring? (RC1-849)
+
+Both prompt-injection judges skipped every span for at least 15 days to
+2026-12-21: their filters named `service` values the traces no longer carried.
+Monitor 322028416 reads verdicts, so no verdicts looked like no problems.
+Judge filters live only in the Datadog UI (no config API), so they cannot be
+exported or drift-checked. The check is on the outcome instead.
+
+`python -m kpi.judge_coverage` runs daily at 13:11 UTC
+(`.github/workflows/judge-coverage.yml`). Per judge it counts production spans
+and the spans carrying an assessment over 48 hours, ending an hour ago, and
+posts `judge_coverage.span`, `.verdict` and `.silent`. Monitor 356761603 alerts
+when `silent` is 1, or when nothing is posted for 36 hours. The monitor was
+created by `--create-monitor`; the exported JSON is the record.
+
+- Traffic is selected by `ml_app`, never by `service` or the judge's own filter.
+  Spans with no `env` or a test one, `service:evals` probes, and (hallucination
+  judge only) role-fit calls are left out.
+- Blind spot: a renamed `ml_app` or `pr_review` span reads as no traffic.
+- A new judge needs a line in `JUDGES`.
+
+Replayed over the 15 days to 2026-12-21 (`--replay 15`): `prompt-injection-2`
+and `prompt-injection` silent on every day that had traffic, `hallucination`
+never. After the filters were fixed, all three OK. A throwaway copy of the
+monitor on a throwaway metric alerted for a 1 and stayed OK for a 0.
+
 ## Things the API taught us
 
 Recorded because each one cost a debugging round, and the stripping rules in

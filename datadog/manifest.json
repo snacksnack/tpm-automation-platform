@@ -122,6 +122,10 @@
       "why": "RC1-443/444 LLM Obs judge verdict — alerts per ml_app and evaluation when an injection judge (pr-review-agent, hihelloreid-chat) or the chat hallucination judge returns a non-pass categorical verdict in 15 min"
     },
     {
+      "id": 356761603,
+      "why": "RC1-849 LLM Obs judge silent — alerts per ml_app and evaluation when production spans got no verdict in 48 h, or the daily check stops reporting for 36 h"
+    },
+    {
       "id": 322753565,
       "why": "RC1-456 daily drift run heartbeat — the drift detector emits no metric of its own, so drift-daily.yml reports its own success; backs the freshness SLO, because a CI-pipelines monitor cannot"
     },

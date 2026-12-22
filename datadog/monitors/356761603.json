@@ -1,0 +1,29 @@
+{
+  "draft_status": "published",
+  "id": 356761603,
+  "message": "{{#is_alert}}The **{{evaluation.name}}** judge scored none of **{{ml_app.name}}**'s production spans in the last 48 hours, though there were some. It is probably skipping them.\n\nCompare the judge's filter with the tags on a current span: LLM Observability → Evaluations → {{evaluation.name}} → filter, against a recent {{ml_app.name}} trace. A renamed `service` or `env` is the likeliest cause. If the filter matches, open the evaluation on that span and read its error (the judge's Anthropic key or credit).\n\nUntil it is fixed, nothing is checking this app for what the judge detects.{{/is_alert}}\n{{#is_no_data}}The daily judge check has not reported for 36 hours: read the `Judge coverage` workflow in tpm-automation-platform.{{/is_no_data}}\n{{#is_recovery}}The {{evaluation.name}} judge is scoring {{ml_app.name}} again.{{/is_recovery}}\n\nSource: `python -m kpi.judge_coverage`, daily. To confirm a fix without waiting, run the workflow by hand an hour after new traffic.\n\n@hire.reid.collins@gmail.com\n@webhook-incident-summarizer",
+  "multi": true,
+  "name": "LLM Obs judge silent — {{ml_app.name}} / {{evaluation.name}}",
+  "options": {
+    "include_tags": false,
+    "new_host_delay": 300,
+    "no_data_timeframe": 2160,
+    "notify_audit": false,
+    "notify_no_data": true,
+    "renotify_interval": 0,
+    "require_full_window": false,
+    "thresholds": {
+      "critical": 1.0
+    }
+  },
+  "priority": 3,
+  "query": "max(last_1h):max:judge_coverage.silent{*} by {ml_app,evaluation} >= 1",
+  "restricted_roles": null,
+  "tags": [
+    "rc1:849",
+    "fleet:llm-obs",
+    "generated:manual",
+    "service:agent-fleet"
+  ],
+  "type": "query alert"
+}
